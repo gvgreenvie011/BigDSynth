@@ -13,6 +13,8 @@ Todos os timbres saem **crus (secos)**; a ambiência (Drive, Chorus, Delay, Reve
 - **Teclado**: a faixa destacada em verde mostra onde o modo atual "mora"
   (BASS: C1–F#3 · SYNTH: G3–C7). Você pode tocar em qualquer lugar; a faixa é um guia.
 - **Duplo clique** em qualquer knob volta ao valor padrão. Passe o mouse/arraste para ver o valor.
+- **Pitch (roda de pitch)**: curva a nota suavemente. A faixa é ajustada no knob **BEND** (1 a 12 semitons, padrão 2) e é mantida ao trocar de preset.
+- **Mod (roda de modulação)**: adiciona vibrato imediato, somado ao vibrato do preset.
 - **MONO**: liga/desliga o modo monofônico (com glide/legato). Leads e graves vêm em mono; pads e teclas em poly.
 
 | Painel | Knobs |
@@ -20,7 +22,7 @@ Todos os timbres saem **crus (secos)**; a ambiência (Drive, Chorus, Delay, Reve
 | OSCILLATOR | Wave (Sine → Triangle → Saw → Square), Sub, Detune, Glide |
 | FILTER | Cutoff, Reso, Env Amt, Talk (filtro de vogal, estilo talkbox) |
 | ENVELOPE | Attack, Decay, Sustain, Release |
-| CHARACTER | Vibrato, Vib Rate, Octave, Volume |
+| CHARACTER | Vibrato, Vib Rate, Octave, Bend, Volume |
 | AMBIENCE · FX | Drive, Chorus, Delay, Time, Reverb, Size |
 
 Parâmetros extras (automação na DAW): Pulse Width, Osc 2 Level/Semitones, FM Amount/Ratio, Noise,

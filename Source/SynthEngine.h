@@ -16,6 +16,7 @@ struct EngineParams
     float glide = 0.0f; bool mono = true;
     float vibDepth = 0.0f, vibRate = 5.0f, vibDelay = 0.3f;
     int octave = 0;
+    int bendRange = 2;                 // semitones
     float drive = 0.0f, chorus = 0.0f, delayMix = 0.0f, delayTime = 0.375f, delayFb = 0.35f;
     float reverb = 0.0f, roomSize = 0.6f, volumeDb = -6.0f;
 };
@@ -35,7 +36,8 @@ public:
     void setAge (uint64_t a) { age = a; }
 
     // Adds this voice's output (mono) to dest.
-    void render (float* dest, int numSamples, const EngineParams& p);
+    // bendSemis: target pitch-bend in semitones; mod: mod wheel 0..1
+    void render (float* dest, int numSamples, const EngineParams& p, float bendSemis, float mod);
 
 private:
     float oscillator (double phase, double inc, float wave, float pw) const;
@@ -51,6 +53,8 @@ private:
     double phase1 = 0.0, phase2 = 0.0, phaseSub = 0.0, phaseMod = 0.0;
     float currentPitch = 60.0f, targetPitch = 60.0f; // in semitones (MIDI note)
     float vibPhase = 0.0f, timeSinceOn = 0.0f;
+    float bendSmoothed = 0.0f, modSmoothed = 0.0f;
+    bool snapControllers = true;
     juce::Random rng;
 
     juce::ADSR ampEnv, filtEnv;
@@ -88,6 +92,8 @@ private:
     std::vector<int> sustainedNotes;
     uint64_t ageCounter = 0;
     bool lastMono = true;
+    float pitchBend = 0.0f;   // -1..1
+    float modWheel = 0.0f;    // 0..1
 
     double sr = 44100.0;
     juce::AudioBuffer<float> monoBuffer;

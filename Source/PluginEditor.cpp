@@ -228,7 +228,7 @@ BigDSynthEditor::BigDSynthEditor (BigDSynthProcessor& p)
       attack (p.apvts, ParamID::attack, "Attack"), decay (p.apvts, ParamID::decay, "Decay"),
       sustain (p.apvts, ParamID::sustain, "Sustain"), release (p.apvts, ParamID::release, "Release"),
       vibrato (p.apvts, ParamID::vibDepth, "Vibrato"), vibRate (p.apvts, ParamID::vibRate, "Vib Rate"),
-      octave (p.apvts, ParamID::octave, "Octave"), volume (p.apvts, ParamID::volume, "Volume"),
+      octave (p.apvts, ParamID::octave, "Octave"), bend (p.apvts, ParamID::bendRange, "Bend"), volume (p.apvts, ParamID::volume, "Volume"),
       drive (p.apvts, ParamID::drive, "Drive"), chorus (p.apvts, ParamID::chorus, "Chorus"),
       delay (p.apvts, ParamID::delayMix, "Delay"), delayTime (p.apvts, ParamID::delayTime, "Time"),
       reverb (p.apvts, ParamID::reverb, "Reverb"), roomSize (p.apvts, ParamID::roomSize, "Size"),
@@ -238,7 +238,7 @@ BigDSynthEditor::BigDSynthEditor (BigDSynthProcessor& p)
     logo = ImageCache::getFromMemory (BinaryData::logo_black_png, BinaryData::logo_black_pngSize);
 
     for (auto* k : { &wave, &sub, &detune, &glide, &cutoff, &reso, &envAmt, &talk,
-                     &attack, &decay, &sustain, &release, &vibrato, &vibRate, &octave, &volume,
+                     &attack, &decay, &sustain, &release, &vibrato, &vibRate, &octave, &bend, &volume,
                      &drive, &chorus, &delay, &delayTime, &reverb, &roomSize })
     {
         addAndMakeVisible (*k);
@@ -364,7 +364,7 @@ void BigDSynthEditor::resized()
     layoutKnobs (oscPanel, { &wave, &sub, &detune, &glide });
     layoutKnobs (filterPanel, { &cutoff, &reso, &envAmt, &talk });
     layoutKnobs (envPanel, { &attack, &decay, &sustain, &release });
-    layoutKnobs (charPanel, { &vibrato, &vibRate, &octave, &volume });
+    layoutKnobs (charPanel, { &vibrato, &vibRate, &octave, &bend, &volume });
     layoutKnobs (fxPanel, { &drive, &chorus, &delay, &delayTime, &reverb, &roomSize });
 
     monoButton.setBounds (charPanel.getRight() - 70, charPanel.getY() + 9, 58, 22);

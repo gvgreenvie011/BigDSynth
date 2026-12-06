@@ -115,7 +115,7 @@ private:
     Knob wave, sub, detune, glide;
     Knob cutoff, reso, envAmt, talk;
     Knob attack, decay, sustain, release;
-    Knob vibrato, vibRate, octave, volume;
+    Knob vibrato, vibRate, octave, bend, volume;
     Knob drive, chorus, delay, delayTime, reverb, roomSize;
 
     ZoneKeyboard keyboard;

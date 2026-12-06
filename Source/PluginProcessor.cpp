@@ -69,6 +69,8 @@ AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addFloat (ParamID::vibRate,  "Vibrato Rate",   { 0.1f, 10.0f, 0.0f, 0.5f }, 5.0f, "Hz");
     addFloat (ParamID::vibDelay, "Vibrato Delay",  { 0.0f, 2.0f }, 0.3f, "s");
     layout.add (std::make_unique<AudioParameterInt> (ParameterID { ParamID::octave, 1 }, "Octave", -2, 2, 0));
+    layout.add (std::make_unique<AudioParameterInt> (ParameterID { ParamID::bendRange, 1 }, "Bend Range", 1, 12, 2,
+                                                     AudioParameterIntAttributes().withLabel ("st")));
 
     addFloat (ParamID::drive,    "Drive",          { 0.0f, 1.0f }, 0.0f);
     addFloat (ParamID::chorus,   "Chorus",         { 0.0f, 1.0f }, 0.0f);
@@ -97,7 +99,7 @@ BigDSynthProcessor::BigDSynthProcessor()
             r (ParamID::glide), r (ParamID::mono), r (ParamID::vibDepth), r (ParamID::vibRate), r (ParamID::vibDelay),
             r (ParamID::octave), r (ParamID::drive), r (ParamID::chorus), r (ParamID::delayMix),
             r (ParamID::delayTime), r (ParamID::delayFb), r (ParamID::reverb), r (ParamID::roomSize),
-            r (ParamID::volume), r (ParamID::level) };
+            r (ParamID::volume), r (ParamID::level), r (ParamID::bendRange) };
 
     lastPresetPerMode[0] = getPresetIndicesForMode (0).front();
     lastPresetPerMode[1] = getPresetIndicesForMode (1).front();
@@ -132,6 +134,7 @@ EngineParams BigDSynthProcessor::readParams() const
     p.glide = raw.glide->load();       p.mono = raw.mono->load() > 0.5f;
     p.vibDepth = raw.vibDepth->load(); p.vibRate = raw.vibRate->load(); p.vibDelay = raw.vibDelay->load();
     p.octave = (int) std::round (raw.octave->load());
+    p.bendRange = (int) std::round (raw.bendRange->load());
     p.drive = raw.drive->load();       p.chorus = raw.chorus->load();
     p.delayMix = raw.delayMix->load(); p.delayTime = raw.delayTime->load(); p.delayFb = raw.delayFb->load();
     p.reverb = raw.reverb->load();     p.roomSize = raw.roomSize->load();
@@ -167,7 +170,7 @@ void BigDSynthProcessor::loadPreset (int globalIndex)
         if (ranged == nullptr) continue;
 
         const auto id = ranged->getParameterID();
-        if (id == ParamID::mode || id == ParamID::volume)
+        if (id == ParamID::mode || id == ParamID::volume || id == ParamID::bendRange) // user settings, kept across presets
             continue;
 
         float normalised = ranged->getDefaultValue();

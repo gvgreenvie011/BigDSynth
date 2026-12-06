@@ -80,6 +80,7 @@ void Voice::noteOn (int newNote, float vel, bool retrigger, bool doGlide, const 
             phase2 = rng.nextDouble();
             phaseSub = 0.0;
             phaseMod = 0.0;
+            snapControllers = true; // start exactly at the current wheel positions
             for (auto& st : s) st = 0.0f;
             f1a = f1b = f2a = f2b = 0.0f;
             dcX = dcY = 0.0f;
@@ -193,9 +194,18 @@ float Voice::formant (float x, float pos)
     return (b1 + 0.7f * b2) * 1.6f;
 }
 
-void Voice::render (float* dest, int numSamples, const EngineParams& p)
+void Voice::render (float* dest, int numSamples, const EngineParams& p, float bendSemis, float mod)
 {
     if (! active) return;
+
+    // ~5 ms smoothing so pitch wheel / mod wheel never step or click
+    const float ctlCoeff = std::exp (-1.0f / (0.005f * (float) sr));
+    if (snapControllers)
+    {
+        bendSmoothed = bendSemis;
+        modSmoothed = mod;
+        snapControllers = false;
+    }
 
     const float invSr = (float) (1.0 / sr);
     const float glideCoeff = p.glide > 0.001f
@@ -213,16 +223,22 @@ void Voice::render (float* dest, int numSamples, const EngineParams& p)
         // Pitch: glide + delayed vibrato
         currentPitch = targetPitch + (currentPitch - targetPitch) * glideCoeff;
 
+        bendSmoothed = bendSemis + (bendSmoothed - bendSemis) * ctlCoeff;
+        modSmoothed = mod + (modSmoothed - mod) * ctlCoeff;
+
         float vib = 0.0f;
-        if (p.vibDepth > 0.0f)
+        if (p.vibDepth > 0.0f || modSmoothed > 0.0005f)
         {
             const float ramp = p.vibDelay > 0.001f ? juce::jmin (1.0f, timeSinceOn / p.vibDelay) : 1.0f;
-            vib = std::sin (twoPi * vibPhase) * p.vibDepth * 2.0f * ramp;
-            vibPhase += p.vibRate * invSr;
+            // preset vibrato (with delay) + mod wheel vibrato (immediate, up to ~0.7 semitone)
+            const float depth = p.vibDepth * 2.0f * ramp + modSmoothed * 0.7f;
+            const float rate = p.vibDepth > 0.0f ? p.vibRate : 5.5f;
+            vib = std::sin (twoPi * vibPhase) * depth;
+            vibPhase += rate * invSr;
             if (vibPhase >= 1.0f) vibPhase -= 1.0f;
         }
 
-        const float pitch = currentPitch + 12.0f * (float) p.octave + vib;
+        const float pitch = currentPitch + 12.0f * (float) p.octave + vib + bendSmoothed;
         const float freq = pitchToHz (pitch);
         const double inc1 = juce::jmin (0.45, (double) freq / sr);
         const double inc2 = juce::jmin (0.45, inc1 * osc2Ratio);
@@ -320,6 +336,7 @@ void SynthEngine::reset()
     heldNotes.clear();
     heldVelocities.clear();
     sustainedNotes.clear();
+    pitchBend = modWheel = 0.0f;
     chorus.reset();
     reverb.reset();
     delayBuf.clear();
@@ -437,6 +454,15 @@ void SynthEngine::handleMidi (const juce::MidiMessage& m, const EngineParams& p)
             if (! stillHeld) noteOff (n, p);
         }
     }
+    else if (m.isPitchWheel())
+    {
+        const int v = m.getPitchWheelValue() - 8192;               // -8192 .. 8191
+        pitchBend = juce::jlimit (-1.0f, 1.0f, (float) v / (v < 0 ? 8192.0f : 8191.0f));
+    }
+    else if (m.isControllerOfType (1))                              // mod wheel
+        modWheel = (float) m.getControllerValue() / 127.0f;
+    else if (m.isResetAllControllers())
+        pitchBend = modWheel = 0.0f;
     else if (m.isAllNotesOff() || m.isAllSoundOff())
         allNotesOff();
 }
@@ -444,7 +470,7 @@ void SynthEngine::handleMidi (const juce::MidiMessage& m, const EngineParams& p)
 void SynthEngine::renderVoices (float* dest, int numSamples, const EngineParams& p)
 {
     for (auto& v : voices)
-        v.render (dest, numSamples, p);
+        v.render (dest, numSamples, p, pitchBend * (float) p.bendRange, modWheel);
 }
 
 void SynthEngine::process (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi, const EngineParams& p)

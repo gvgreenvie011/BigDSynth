@@ -43,6 +43,7 @@ namespace ParamID
     inline constexpr const char* vibRate   = "vibrate";
     inline constexpr const char* vibDelay  = "vibdelay";
     inline constexpr const char* octave    = "octave";
+    inline constexpr const char* bendRange = "bendrange"; // pitch wheel range (semitones)
 
     // Ambience / FX (all start at zero: the raw sound is dry)
     inline constexpr const char* drive     = "drive";

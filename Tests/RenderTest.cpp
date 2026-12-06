@@ -166,6 +166,69 @@ int main (int argc, char** argv)
         ok = ok && restored;
     }
 
+    // Pitch wheel + mod wheel
+    {
+        auto renderHeld = [&] (int wheel, int modCc, std::vector<float>& outL)
+        {
+            proc.loadPreset (0); // Crenshaw: mono, no preset vibrato
+            proc.prepareToPlay (48000.0, 256);
+            const int total = 48000 * 2;
+            outL.assign ((size_t) total, 0.0f);
+            AudioBuffer<float> buf (2, 256);
+            for (int pos = 0; pos < total; pos += 256)
+            {
+                buf.clear();
+                MidiBuffer m;
+                if (pos == 0) m.addEvent (MidiMessage::noteOn (1, 48, 0.9f), 0);
+                if (pos == 256 * 94)                       // ~0.5 s
+                {
+                    m.addEvent (MidiMessage::pitchWheel (1, wheel), 0);
+                    m.addEvent (MidiMessage::controllerEvent (1, 1, modCc), 0);
+                }
+                proc.processBlock (buf, m);
+                for (int i = 0; i < 256 && pos + i < total; ++i) outL[(size_t) (pos + i)] = buf.getSample (0, i);
+            }
+            proc.processBlock (buf, *std::make_unique<MidiBuffer>()); // flush
+            MidiBuffer off; off.addEvent (MidiMessage::allNotesOff (1), 0);
+            off.addEvent (MidiMessage::pitchWheel (1, 8192), 0);
+            off.addEvent (MidiMessage::controllerEvent (1, 1, 0), 0);
+            proc.processBlock (buf, off);
+        };
+
+        // Zero-crossing frequency estimate between 1.0 s and 1.8 s
+        auto freqOf = [] (const std::vector<float>& x)
+        {
+            int crossings = 0; double first = -1, last = -1;
+            for (int i = 48000; i < 86400; ++i)
+                if (x[(size_t) i - 1] < 0.0f && x[(size_t) i] >= 0.0f)
+                {
+                    const double t = i - 1 + x[(size_t) i - 1] / (x[(size_t) i - 1] - x[(size_t) i]);
+                    if (first < 0) first = t; else ++crossings;
+                    last = t;
+                }
+            return crossings > 0 ? 48000.0 * crossings / (last - first) : 0.0;
+        };
+
+        std::vector<float> center, up, down, mod;
+        renderHeld (8192, 0, center);
+        renderHeld (16383, 0, up);
+        renderHeld (0, 0, down);
+        renderHeld (8192, 127, mod);
+
+        const double f0 = freqOf (center), fu = freqOf (up), fd = freqOf (down);
+        const double stUp = 12.0 * std::log2 (fu / f0), stDown = 12.0 * std::log2 (fd / f0);
+
+        double diff = 0;
+        for (int i = 48000; i < 96000; ++i) diff += std::abs (mod[(size_t) i] - center[(size_t) i]);
+        diff /= 48000.0;
+
+        const bool bendOk = std::abs (stUp - 2.0) < 0.1 && std::abs (stDown + 2.0) < 0.1;
+        const bool modOk = diff > 0.005;
+        std::printf ("pitch wheel: centre %.1f Hz, up %+.2f st, down %+.2f st  %s\n", f0, stUp, stDown, bendOk ? "ok" : "FAILED");
+        std::printf ("mod wheel: avg change %.4f  %s\n", diff, modOk ? "ok" : "FAILED");
+        ok = ok && bendOk && modOk;
+    }
+
     // GUI snapshot (BASS and SYNTH mode)
     for (int mode = 0; mode < 2; ++mode)
     {

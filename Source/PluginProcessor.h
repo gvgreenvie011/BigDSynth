@@ -58,7 +58,7 @@ private:
         std::atomic<float> *mode, *wave, *pw, *osc2Mix, *osc2Semi, *detune, *sub, *fm, *fmRatio, *noise,
                            *cutoff, *reso, *envAmt, *keytrack, *talk, *fA, *fD, *fS, *fR,
                            *aA, *aD, *aS, *aR, *glide, *mono, *vibDepth, *vibRate, *vibDelay, *octave,
-                           *drive, *chorus, *delayMix, *delayTime, *delayFb, *reverb, *roomSize, *volume, *level;
+                           *drive, *chorus, *delayMix, *delayTime, *delayFb, *reverb, *roomSize, *volume, *level, *bendRange;
     } raw {};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BigDSynthProcessor)
